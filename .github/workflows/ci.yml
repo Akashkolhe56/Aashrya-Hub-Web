@@ -1,0 +1,26 @@
+﻿name: Aashrya Hub Web CI
+
+on:
+  push:
+    branches: [main, staging]
+  pull_request:
+    branches: [main]
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Run frontend tests
+        run: npm test
+      - name: Production Next.js build
+        env:
+          NEXT_PUBLIC_API_BASE_URL: https://api.aashryahub.in/api/v1
+        run: npm run build

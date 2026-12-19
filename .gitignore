@@ -1,0 +1,25 @@
+﻿# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js / Vercel
+.next/
+out/
+dist/
+build/
+next-env.d.ts
+.vercel/
+*.tsbuildinfo
+
+# Testing & OS
+coverage/
+playwright-report/
+test-results/
+*.log
+.DS_Store
+Thumbs.db
