@@ -13,8 +13,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 interface ConversationItem {
   id: string;
-  subject: string;
-  updatedAt: string;
+  subject: string | null;
+  lastMessageAt?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 interface MessageItem {
@@ -79,8 +81,8 @@ export default function TenantMessagesPage() {
                 onClick={() => setSelectedId(c.id)}
                 className={`w-full px-4 py-3 text-left ${activeId === c.id ? 'bg-[#F0FDFA]' : 'hover:bg-[#F8FAFC]'}`}
               >
-                <p className="font-medium text-[#111827]">{c.subject}</p>
-                <p className="text-xs text-[#475569]">{formatDateShort(c.updatedAt)}</p>
+                <p className="font-medium text-[#111827]">{c.subject || 'Tenancy Discussion'}</p>
+                <p className="text-xs text-[#475569]">{formatDateShort(c.lastMessageAt || c.createdAt || c.updatedAt)}</p>
               </button>
             ))}
           </Card>

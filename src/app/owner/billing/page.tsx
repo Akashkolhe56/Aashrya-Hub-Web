@@ -47,6 +47,7 @@ export default function OwnerBillingPage() {
   const [elecUnits, setElecUnits] = React.useState('0');
   const [maintenanceRupees, setMaintenanceRupees] = React.useState('0');
   const [waterRupees, setWaterRupees] = React.useState('0');
+  const [electricityRupees, setElectricityRupees] = React.useState('0');
 
   const [offlineAmountRupees, setOfflineAmountRupees] = React.useState('');
   const [offlineMode, setOfflineMode] = React.useState('CASH');
@@ -54,12 +55,12 @@ export default function OwnerBillingPage() {
 
   const { data: billsData, isLoading } = useQuery({
     queryKey: ['owner', 'bills'],
-    queryFn: () => apiRequest<{ bills: BillRecord[] }>('/bills'),
+    queryFn: () => apiRequest<{ items?: BillRecord[]; bills?: BillRecord[] }>('/bills'),
   });
 
   const { data: tenanciesData } = useQuery({
     queryKey: ['owner', 'tenancies', 'ACTIVE'],
-    queryFn: () => apiRequest<{ tenancies: TenancyRecord[] }>('/tenancies?status=ACTIVE'),
+    queryFn: () => apiRequest<{ items?: TenancyRecord[]; tenancies?: TenancyRecord[] }>('/tenancies?status=ACTIVE'),
   });
 
   const { data: metersData } = useQuery({
@@ -68,7 +69,19 @@ export default function OwnerBillingPage() {
   });
 
   const bulkGenMutation = useMutation({
-    mutationFn: () => apiRequest<{ generatedCount: number }>('/bills/bulk-generate', { method: 'POST', body: {} }),
+    mutationFn: () => {
+      const now = new Date();
+      return apiRequest<{ generatedCount: number }>('/bills/bulk-generate', {
+        method: 'POST',
+        body: {
+          billingYear: now.getUTCFullYear(),
+          billingMonth: now.getUTCMonth() + 1,
+          includeMaintenance: true,
+          includePreviousOutstanding: false,
+          publishImmediately: false,
+        },
+      });
+    },
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ['owner', 'bills'] });
       pushToast(`Generated ${res.generatedCount ?? 0} draft bills.`, 'success');
@@ -86,19 +99,33 @@ export default function OwnerBillingPage() {
   });
 
   const createBillMutation = useMutation({
-    mutationFn: () =>
-      apiRequest('/bills', {
+    mutationFn: () => {
+      const extraItems: Array<{ itemType: string; description: string; quantity: number; unitRatePaise: number }> = [];
+      const maintPaise = Math.round(Number(maintenanceRupees || 0) * 100);
+      const waterPaise = Math.round(Number(waterRupees || 0) * 100);
+      const elecPaise = Math.round(Number(electricityRupees || 0) * 100);
+      if (elecPaise > 0) {
+        extraItems.push({ itemType: 'ELECTRICITY', description: 'Electricity Charge', quantity: 1, unitRatePaise: elecPaise });
+      }
+      if (maintPaise > 0) {
+        extraItems.push({ itemType: 'MAINTENANCE', description: 'Extra Maintenance', quantity: 1, unitRatePaise: maintPaise });
+      }
+      if (waterPaise > 0) {
+        extraItems.push({ itemType: 'WATER', description: 'Water Charge', quantity: 1, unitRatePaise: waterPaise });
+      }
+      return apiRequest('/bills', {
         method: 'POST',
         body: {
           tenancyId,
           billingPeriodStart: periodStart,
           billingPeriodEnd: periodEnd,
           dueDate,
-          electricityUnits: Number(elecUnits || 0),
-          maintenancePaise: Math.round(Number(maintenanceRupees || 0) * 100),
-          waterPaise: Math.round(Number(waterRupees || 0) * 100),
+          includeBaseRent: true,
+          includeMaintenance: true,
+          extraItems,
         },
-      }),
+      });
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['owner', 'bills'] });
       pushToast('Draft bill created with backend calculation.', 'success');
@@ -114,7 +141,7 @@ export default function OwnerBillingPage() {
         method: 'POST',
         body: {
           amountPaise: Math.round(Number(offlineAmountRupees) * 100),
-          paymentMode: offlineMode,
+          paymentMethod: offlineMode,
           referenceNumber: offlineRef.trim() || undefined,
         },
       });
@@ -130,8 +157,8 @@ export default function OwnerBillingPage() {
     onError: (err) => pushToast(err instanceof ApiClientError ? err.message : 'Recording failed', 'error'),
   });
 
-  const bills = billsData?.bills || [];
-  const activeTenancies = tenanciesData?.tenancies || [];
+  const bills = billsData?.items || billsData?.bills || [];
+  const activeTenancies = tenanciesData?.items || tenanciesData?.tenancies || [];
   const meters = metersData?.meters || [];
 
   return (
@@ -179,13 +206,15 @@ export default function OwnerBillingPage() {
               </TableRow>
             </TableHead>
             <TableBody>
-              {bills.map((b) => (
+              {bills.map((b) => {
+                const openBalancePaise = b.balancePaise ?? b.outstandingAmountPaise ?? 0;
+                return (
                 <TableRow key={b.id}>
                   <TableCell className="font-mono text-xs font-medium">{b.billNumber}</TableCell>
                   <TableCell>
                     <p className="font-medium text-[#111827]">{b.tenantName || b.tenancyId}</p>
                     <p className="text-xs text-[#475569]">
-                      {b.propertyName} {b.unitNumber ? `· ${b.unitNumber}` : ''}
+                      {b.propertyName} {b.unitCode || b.unitNumber ? `· ${b.unitCode || b.unitNumber}` : ''}
                     </p>
                   </TableCell>
                   <TableCell>{formatDateShort(b.dueDate)}</TableCell>
@@ -194,7 +223,7 @@ export default function OwnerBillingPage() {
                     <span className="text-[#16A34A]">Paid: {formatInrFromPaise(b.paidAmountPaise)}</span>
                     <br />
                     <span className="font-semibold text-[#111827]">
-                      Due: {formatInrFromPaise(b.outstandingAmountPaise)}
+                      Due: {formatInrFromPaise(openBalancePaise)}
                     </span>
                   </TableCell>
                   <TableCell>
@@ -208,13 +237,13 @@ export default function OwnerBillingPage() {
                           Publish
                         </Button>
                       )}
-                      {b.outstandingAmountPaise > 0 && b.status !== 'DRAFT' && b.status !== 'CANCELLED' && (
+                      {openBalancePaise > 0 && b.status !== 'DRAFT' && b.status !== 'CANCELLED' && (
                         <Button
                           size="sm"
                           variant="outline"
                           onClick={() => {
                             setOfflineModalBill(b);
-                            setOfflineAmountRupees(String(b.outstandingAmountPaise / 100));
+                            setOfflineAmountRupees(String(openBalancePaise / 100));
                           }}
                         >
                           Record Offline
@@ -235,7 +264,8 @@ export default function OwnerBillingPage() {
                     </div>
                   </TableCell>
                 </TableRow>
-              ))}
+                );
+              })}
             </TableBody>
           </Table>
         </TableContainer>
@@ -256,10 +286,7 @@ export default function OwnerBillingPage() {
                 <div key={m.id} className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-sm">
                   <p className="font-semibold text-[#111827]">{m.meterNumber}</p>
                   <p className="text-xs text-[#475569]">
-                    {m.meterType} · Rate: {formatInrFromPaise(m.ratePaisePerUnit)}/unit
-                  </p>
-                  <p className="mt-1 text-xs font-medium text-[#0D9488]">
-                    Latest Reading: {m.latestReading ?? 0}
+                    {m.label || m.meterType || 'Meter'} · Rate: {formatInrFromPaise(m.ratePerUnitPaise ?? m.ratePaisePerUnit)}/unit
                   </p>
                 </div>
               ))}
@@ -285,7 +312,7 @@ export default function OwnerBillingPage() {
               <option value="">Select active tenant / unit…</option>
               {activeTenancies.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.tenantName || t.tenantId} — {t.propertyName} ({t.unitNumber})
+                  {t.tenantName || t.tenantId} — {t.propertyName} ({t.unitCode || t.unitNumber})
                 </option>
               ))}
             </Select>
@@ -312,8 +339,8 @@ export default function OwnerBillingPage() {
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <Label htmlFor="b-elec">Electricity Units</Label>
-              <Input id="b-elec" type="number" min="0" value={elecUnits} onChange={(e) => setElecUnits(e.target.value)} />
+              <Label htmlFor="b-elec">Electricity Charge (₹)</Label>
+              <Input id="b-elec" type="number" min="0" value={electricityRupees} onChange={(e) => setElectricityRupees(e.target.value)} />
             </div>
             <div>
               <Label htmlFor="b-maint">Maintenance (₹)</Label>

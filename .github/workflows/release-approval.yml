@@ -1,0 +1,35 @@
+name: Web Production Release Gate (Manual Approval)
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_api_url:
+        description: "Verified HTTPS Backend API Base URL (e.g. https://api.aashryahub.in/api/v1)"
+        required: true
+        default: "https://api.aashryahub.in/api/v1"
+
+jobs:
+  verify-production-web-build:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Reject localhost API URL
+        run: |
+          if echo "${{ inputs.target_api_url }}" | grep -qi "localhost\|127\.0\.0\.1"; then
+            echo "ERROR: Production Web build cannot point to localhost"
+            exit 1
+          fi
+      - name: Install, Typecheck, Test & Production Build
+        env:
+          NEXT_PUBLIC_ENVIRONMENT: production
+          NEXT_PUBLIC_API_BASE_URL: ${{ inputs.target_api_url }}
+          NEXT_PUBLIC_DEMO_MODE_BANNER: "false"
+        run: |
+          npm ci --legacy-peer-deps
+          npm run typecheck
+          npm test
+          npm run build

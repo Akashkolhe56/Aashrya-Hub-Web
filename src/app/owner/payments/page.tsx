@@ -33,20 +33,23 @@ export default function OwnerPaymentsPage() {
   const qc = useQueryClient();
   const { pushToast } = useToast();
 
-  const [gatewayProvider, setGatewayProvider] = React.useState('CASHFREE_EASY_SPLIT');
   const [accountHolderName, setAccountHolderName] = React.useState('');
   const [accountNumber, setAccountNumber] = React.useState('');
   const [ifscCode, setIfscCode] = React.useState('');
+  const [bankName, setBankName] = React.useState('');
   const [upiId, setUpiId] = React.useState('');
 
   const { data: gatewayData, isLoading: gatewayLoading } = useQuery({
     queryKey: ['owner', 'payment-collection'],
-    queryFn: () => apiRequest<{ account: GatewayCollectionAccount | null }>('/payment-collection/status'),
+    queryFn: () =>
+      apiRequest<{ account: GatewayCollectionAccount | null; configuredProvider?: string; isDemoMode?: boolean }>(
+        '/payment-collection/status',
+      ),
   });
 
   const { data: paymentsData, isLoading: paymentsLoading } = useQuery({
     queryKey: ['owner', 'payments'],
-    queryFn: () => apiRequest<{ payments: PaymentRecord[] }>('/payments'),
+    queryFn: () => apiRequest<{ items?: PaymentRecord[]; payments?: PaymentRecord[] }>('/payments'),
   });
 
   const setupMutation = useMutation({
@@ -54,10 +57,10 @@ export default function OwnerPaymentsPage() {
       apiRequest('/payment-collection/setup', {
         method: 'POST',
         body: {
-          gatewayProvider,
           accountHolderName: accountHolderName.trim(),
-          accountNumber: accountNumber.trim(),
-          ifscCode: ifscCode.trim().toUpperCase(),
+          bankAccountNumber: accountNumber.trim(),
+          bankIfsc: ifscCode.trim().toUpperCase(),
+          bankName: bankName.trim(),
           upiId: upiId.trim() || undefined,
         },
       }),
@@ -72,7 +75,7 @@ export default function OwnerPaymentsPage() {
     mutationFn: ({ paymentId, decision }: { paymentId: string; decision: 'APPROVED' | 'REJECTED' }) =>
       apiRequest(`/bills/payments/${paymentId}/verify`, {
         method: 'POST',
-        body: { decision },
+        body: { action: decision },
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['owner', 'payments'] });
@@ -83,7 +86,7 @@ export default function OwnerPaymentsPage() {
   });
 
   const gatewayAcc = gatewayData?.account;
-  const payments = paymentsData?.payments || [];
+  const payments = paymentsData?.items || paymentsData?.payments || [];
 
   return (
     <div className="space-y-6">
@@ -106,7 +109,7 @@ export default function OwnerPaymentsPage() {
             </div>
             {gatewayAcc && (
               <div className="flex items-center gap-2">
-                {gatewayAcc.isDemoMode && <Badge variant="warning">DEMO ADAPTER</Badge>}
+                {gatewayData?.isDemoMode && <Badge variant="warning">DEMO ADAPTER</Badge>}
                 <Badge variant={statusBadgeVariant(gatewayAcc.onboardingStatus)}>
                   {gatewayAcc.onboardingStatus}
                 </Badge>
@@ -122,8 +125,12 @@ export default function OwnerPaymentsPage() {
               {gatewayAcc && (
                 <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-sm">
                   <p className="font-semibold text-[#111827]">{gatewayAcc.accountHolderName}</p>
-                  <p className="mt-1 text-[#475569]">Provider: {gatewayAcc.gatewayProvider}</p>
-                  <p className="mt-1 text-[#475569]">Account: {gatewayAcc.maskedAccountNumber} · IFSC {gatewayAcc.ifscCode}</p>
+                  <p className="mt-1 text-[#475569]">Provider: {gatewayAcc.provider}</p>
+                  <p className="mt-1 text-[#475569]">
+                    Account: {gatewayAcc.bankAccountLast4 ? `****${gatewayAcc.bankAccountLast4}` : 'Linked'} · IFSC{' '}
+                    {gatewayAcc.bankIfsc || '—'}
+                  </p>
+                  {gatewayAcc.bankName && <p className="mt-1 text-[#475569]">Bank: {gatewayAcc.bankName}</p>}
                   {gatewayAcc.upiId && <p className="mt-1 text-[#475569]">UPI: {gatewayAcc.upiId}</p>}
                   <p className="mt-2 text-xs text-[#0D9488]">
                     Settlement Status: {gatewayAcc.settlementStatus}
@@ -140,11 +147,16 @@ export default function OwnerPaymentsPage() {
               >
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <Label htmlFor="gw-prov">Gateway Adapter</Label>
-                    <Select id="gw-prov" value={gatewayProvider} onChange={(e) => setGatewayProvider(e.target.value)}>
-                      <option value="CASHFREE_EASY_SPLIT">Cashfree Easy Split</option>
-                      <option value="RAZORPAY_ROUTE">Razorpay Route</option>
-                    </Select>
+                    <Label htmlFor="gw-bank" requiredMark>
+                      Bank Name
+                    </Label>
+                    <Input
+                      id="gw-bank"
+                      required
+                      value={bankName}
+                      onChange={(e) => setBankName(e.target.value)}
+                      placeholder="HDFC Bank / SBI / ICICI"
+                    />
                   </div>
                   <div>
                     <Label htmlFor="gw-holder" requiredMark>
@@ -216,16 +228,16 @@ export default function OwnerPaymentsPage() {
                     <p className="font-mono text-xs text-[#475569]">{p.billNumber || p.billId}</p>
                   </TableCell>
                   <TableCell>
-                    <span>{p.paymentMode}</span>
-                    {p.isDemoMode && <Badge variant="warning" className="ml-2">DEMO</Badge>}
+                    <span>{p.paymentMethod}</span>
+                    {p.provider === 'DEMO' && <Badge variant="warning" className="ml-2">DEMO</Badge>}
                   </TableCell>
                   <TableCell className="tabular-nums font-semibold">{formatInrFromPaise(p.amountPaise)}</TableCell>
                   <TableCell>
-                    <Badge variant={statusBadgeVariant(p.verificationStatus)}>{p.verificationStatus}</Badge>
+                    <Badge variant={statusBadgeVariant(p.status)}>{p.status}</Badge>
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-wrap gap-2">
-                      {p.verificationStatus === 'PENDING' && p.paymentChannel === 'OFFLINE' && (
+                      {p.status === 'PENDING_VERIFICATION' && p.paymentSource === 'OFFLINE_REPORTED' && (
                         <>
                           <Button
                             size="sm"

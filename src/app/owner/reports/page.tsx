@@ -35,20 +35,24 @@ export default function OwnerReportsPage() {
 
   const { data: revData, isLoading: revLoading } = useQuery({
     queryKey: ['owner', 'reports', 'property-revenue'],
-    queryFn: () => apiRequest<{ rows: PropertyRevenueRow[] }>('/reports/property-revenue'),
+    queryFn: () => apiRequest<{ properties?: PropertyRevenueRow[]; rows?: PropertyRevenueRow[] }>('/reports/property-revenue'),
   });
 
   const { data: occData } = useQuery({
     queryKey: ['owner', 'reports', 'occupancy'],
-    queryFn: () => apiRequest<{ totalUnits: number; occupiedUnits: number; occupancyRatePercent: number }>('/reports/occupancy'),
+    queryFn: () =>
+      apiRequest<{ totalUnits: number; occupiedUnits: number; portfolioOccupancyPercent?: number; occupancyRatePercent?: number }>(
+        '/reports/occupancy',
+      ),
   });
 
   const { data: depData } = useQuery({
     queryKey: ['owner', 'reports', 'deposit-liabilities'],
-    queryFn: () => apiRequest<{ totalHeldPaise: number; totalExpectedPaise: number; accountsCount: number }>('/reports/deposit-liabilities'),
+    queryFn: () =>
+      apiRequest<{ totalNetLiabilityPaise?: number; totalHeldPaise?: number }>('/reports/deposit-liabilities'),
   });
 
-  const rows = revData?.rows || [];
+  const rows = revData?.properties || revData?.rows || [];
   const chartData = rows.map((r) => ({
     property: r.propertyName,
     collected: Math.round((r.collectedPaise || 0) / 100),
@@ -97,7 +101,7 @@ export default function OwnerReportsPage() {
         <Card className="p-5">
           <p className="text-xs font-medium text-[#475569]">Portfolio Occupancy Rate</p>
           <p className="mt-1.5 text-2xl font-semibold text-[#111827]">
-            {occData ? `${occData.occupancyRatePercent ?? 0}%` : '—'}
+            {occData ? `${occData.portfolioOccupancyPercent ?? occData.occupancyRatePercent ?? 0}%` : '—'}
           </p>
           <p className="mt-1 text-xs text-[#475569]">
             {occData ? `${occData.occupiedUnits} of ${occData.totalUnits} units occupied` : ''}
@@ -106,7 +110,7 @@ export default function OwnerReportsPage() {
         <Card className="p-5">
           <p className="text-xs font-medium text-[#475569]">Security Deposit Liabilities Held</p>
           <p className="mt-1.5 text-2xl font-semibold tabular-nums text-[#111827]">
-            {formatInrFromPaise(depData?.totalHeldPaise)}
+            {formatInrFromPaise(depData?.totalNetLiabilityPaise ?? depData?.totalHeldPaise)}
           </p>
           <p className="mt-1 text-xs text-[#475569]">Excluded from rental revenue</p>
         </Card>

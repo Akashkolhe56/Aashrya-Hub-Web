@@ -5,7 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest, ApiClientError, formatDateShort } from '@/lib/apiClient';
 import { useAuth } from '@/components/providers/AppProviders';
 import { useToast } from '@/components/ui/toast';
-import type { SessionRecord, SupportTicket } from '@/types/api';
+import { getAuthUserDisplayName, type SessionRecord, type SupportTicket } from '@/types/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge, statusBadgeVariant } from '@/components/ui/badge';
@@ -17,12 +17,13 @@ export default function OwnerSettingsPage() {
   const qc = useQueryClient();
   const { pushToast } = useToast();
 
-  const [fullName, setFullName] = React.useState(user?.fullName || '');
+  const [fullName, setFullName] = React.useState(getAuthUserDisplayName(user));
   const [ticketSubject, setTicketSubject] = React.useState('');
   const [ticketDesc, setTicketDesc] = React.useState('');
 
   React.useEffect(() => {
-    if (user?.fullName) setFullName(user.fullName);
+    const display = getAuthUserDisplayName(user);
+    if (display && display !== 'User') setFullName(display);
   }, [user]);
 
   const { data: sessionsData } = useQuery({

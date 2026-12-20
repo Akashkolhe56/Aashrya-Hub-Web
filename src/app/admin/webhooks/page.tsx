@@ -19,8 +19,10 @@ interface WebhookEventRow {
   provider: string;
   eventType: string;
   processingStatus: string;
-  signatureVerified: boolean;
-  receivedAt: string;
+  signatureValid?: boolean;
+  signatureVerified?: boolean;
+  createdAt?: string;
+  receivedAt?: string;
 }
 
 export default function AdminWebhooksPage() {
@@ -53,21 +55,24 @@ export default function AdminWebhooksPage() {
               </TableRow>
             </TableHead>
             <TableBody>
-              {events.map((e) => (
+              {events.map((e) => {
+                const isSigOk = e.signatureValid ?? e.signatureVerified ?? false;
+                return (
                 <TableRow key={e.id}>
-                  <TableCell>{formatDateShort(e.receivedAt)}</TableCell>
+                  <TableCell>{formatDateShort(e.createdAt || e.receivedAt)}</TableCell>
                   <TableCell className="font-medium">{e.provider}</TableCell>
                   <TableCell className="font-mono text-xs">{e.eventType}</TableCell>
                   <TableCell>
-                    <Badge variant={e.signatureVerified ? 'success' : 'danger'}>
-                      {e.signatureVerified ? 'VERIFIED' : 'INVALID'}
+                    <Badge variant={isSigOk ? 'success' : 'danger'}>
+                      {isSigOk ? 'VERIFIED' : 'INVALID'}
                     </Badge>
                   </TableCell>
                   <TableCell>
                     <Badge variant={statusBadgeVariant(e.processingStatus)}>{e.processingStatus}</Badge>
                   </TableCell>
                 </TableRow>
-              ))}
+                );
+              })}
             </TableBody>
           </Table>
         </TableContainer>

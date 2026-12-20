@@ -58,7 +58,7 @@ export default function OwnerTenancyDetailPage() {
           moveOutDate,
           damageChargesPaise: Math.round(Number(damageRupees || 0) * 100),
           extraChargesPaise: Math.round(Number(extraRupees || 0) * 100),
-          notes: notes.trim() || 'Final settlement closed by Owner',
+          settlementNotes: notes.trim() || 'Final settlement closed by Owner',
         },
       }),
     onSuccess: () => {
@@ -80,11 +80,11 @@ export default function OwnerTenancyDetailPage() {
           Back to Tenants
         </Link>
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold text-[#111827]">{t.tenantName || 'Tenancy Record'}</h1>
+          <h1 className="text-2xl font-semibold text-[#111827]">{t.tenant?.fullName || t.tenantName || 'Tenancy Record'}</h1>
           <Badge variant={statusBadgeVariant(t.status)}>{t.status}</Badge>
         </div>
         <p className="mt-1 text-sm text-[#475569]">
-          {t.propertyName} · Unit {t.unitNumber} · Joined {formatDateShort(t.joiningDate)}
+          {t.property?.name || t.propertyName} · Unit {t.unit?.unitCode || t.unitNumber} · Joined {formatDateShort(t.joiningDate)}
         </p>
       </div>
 
@@ -98,8 +98,10 @@ export default function OwnerTenancyDetailPage() {
           <p className="mt-1 text-xl font-semibold tabular-nums text-[#111827]">{formatInrFromPaise(t.securityDepositPaise)}</p>
         </Card>
         <Card className="p-5">
-          <p className="text-xs font-medium text-[#475569]">Next Due Date</p>
-          <p className="mt-1 text-xl font-semibold text-[#111827]">{formatDateShort(t.nextDueDate)}</p>
+          <p className="text-xs font-medium text-[#475569]">Billing Day / Lease End</p>
+          <p className="mt-1 text-xl font-semibold text-[#111827]">
+            {t.billingDayOfMonth ? `Day ${t.billingDayOfMonth}` : formatDateShort(t.nextDueDate)}
+          </p>
         </Card>
       </div>
 

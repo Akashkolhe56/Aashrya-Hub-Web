@@ -30,7 +30,10 @@ export default function TenantOverviewPage() {
   const tenancies = tenanciesData?.tenancies || [];
   const activeTenancy = tenancies.find((t) => t.status === 'ACTIVE') || tenancies[0];
   const bills = billsData?.bills || [];
-  const outstandingTotalPaise = bills.reduce((sum, b) => sum + (b.outstandingAmountPaise || 0), 0);
+  const outstandingTotalPaise = bills.reduce(
+    (sum, b) => sum + (b.balancePaise ?? b.outstandingAmountPaise ?? 0),
+    0,
+  );
   const recentPayments = (paymentsData?.payments || []).slice(0, 5);
 
   if (!activeTenancy) {
@@ -75,9 +78,12 @@ export default function TenantOverviewPage() {
             <span>Property & Unit</span>
             <Building2 className="h-4 w-4 text-[#0D9488]" />
           </div>
-          <p className="mt-2 text-base font-semibold text-[#111827]">{activeTenancy.propertyName}</p>
+          <p className="mt-2 text-base font-semibold text-[#111827]">
+            {activeTenancy.property?.name || activeTenancy.propertyName}
+          </p>
           <p className="mt-0.5 text-xs text-[#475569]">
-            Unit {activeTenancy.unitNumber} · <Badge variant={statusBadgeVariant(activeTenancy.status)}>{activeTenancy.status}</Badge>
+            Unit {activeTenancy.unit?.unitCode || activeTenancy.unitCode || activeTenancy.unitNumber} ·{' '}
+            <Badge variant={statusBadgeVariant(activeTenancy.status)}>{activeTenancy.status}</Badge>
           </p>
         </Card>
 
@@ -97,7 +103,9 @@ export default function TenantOverviewPage() {
           <p className="mt-2 text-2xl font-semibold tabular-nums text-[#D97706]">
             {formatInrFromPaise(outstandingTotalPaise)}
           </p>
-          <p className="mt-1 text-xs text-[#475569]">Across {bills.filter((b) => b.outstandingAmountPaise > 0).length} open bill(s)</p>
+          <p className="mt-1 text-xs text-[#475569]">
+            Across {bills.filter((b) => (b.balancePaise ?? b.outstandingAmountPaise ?? 0) > 0).length} open bill(s)
+          </p>
         </Card>
 
         <Card className="p-5">
@@ -130,13 +138,13 @@ export default function TenantOverviewPage() {
                 >
                   <div>
                     <p className="font-medium text-[#111827]">
-                      {p.billNumber || p.billId} · {p.paymentMode}
+                      {p.billNumber || p.billId} · {p.paymentMethod}
                     </p>
                     <p className="text-xs text-[#475569]">{formatDateShort(p.paidAt || p.createdAt)}</p>
                   </div>
                   <div className="text-right">
                     <p className="font-semibold tabular-nums text-[#111827]">{formatInrFromPaise(p.amountPaise)}</p>
-                    <Badge variant={statusBadgeVariant(p.verificationStatus)}>{p.verificationStatus}</Badge>
+                    <Badge variant={statusBadgeVariant(p.status)}>{p.status}</Badge>
                   </div>
                 </div>
               ))}

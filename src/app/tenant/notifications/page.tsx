@@ -16,7 +16,7 @@ export default function TenantNotificationsPage() {
 
   const { data, isLoading } = useQuery({
     queryKey: ['tenant', 'notifications'],
-    queryFn: () => apiRequest<{ notifications: NotificationRecord[] }>('/notifications'),
+    queryFn: () => apiRequest<{ items?: NotificationRecord[]; notifications?: NotificationRecord[] }>('/notifications'),
   });
 
   const markAllMutation = useMutation({
@@ -27,7 +27,7 @@ export default function TenantNotificationsPage() {
     },
   });
 
-  const notifications = data?.notifications || [];
+  const notifications = data?.items || data?.notifications || [];
 
   return (
     <div className="space-y-6">

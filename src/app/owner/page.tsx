@@ -189,15 +189,15 @@ export default function OwnerOverviewPage() {
                         {p.tenantName || 'Tenant Payment'}
                       </p>
                       <p className="text-xs text-[#475569]">
-                        {p.paymentMode} · {formatDateShort(p.paidAt || p.createdAt)}
+                        {p.paymentMethod} · {formatDateShort(p.paidAt || p.createdAt)}
                       </p>
                     </div>
                     <div className="text-right">
                       <p className="text-sm font-semibold tabular-nums text-[#111827]">
                         {formatInrFromPaise(p.amountPaise)}
                       </p>
-                      <Badge variant={statusBadgeVariant(p.verificationStatus || p.status)}>
-                        {p.verificationStatus || p.status}
+                      <Badge variant={statusBadgeVariant(p.status)}>
+                        {p.status}
                       </Badge>
                     </div>
                   </div>

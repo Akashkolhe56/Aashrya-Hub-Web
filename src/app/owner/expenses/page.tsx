@@ -41,12 +41,12 @@ export default function OwnerExpensesPage() {
 
   const { data: expensesData, isLoading } = useQuery({
     queryKey: ['owner', 'expenses'],
-    queryFn: () => apiRequest<{ expenses: ExpenseRecord[] }>('/expenses'),
+    queryFn: () => apiRequest<{ items?: ExpenseRecord[]; expenses?: ExpenseRecord[] }>('/expenses'),
   });
 
   const { data: propsData } = useQuery({
     queryKey: ['owner', 'properties', 'ALL'],
-    queryFn: () => apiRequest<{ properties: PropertyRecord[] }>('/properties'),
+    queryFn: () => apiRequest<{ items?: PropertyRecord[]; properties?: PropertyRecord[] }>('/properties'),
   });
 
   const { data: catsData } = useQuery({
@@ -85,8 +85,8 @@ export default function OwnerExpensesPage() {
     },
   });
 
-  const expenses = expensesData?.expenses || [];
-  const properties = propsData?.properties || [];
+  const expenses = expensesData?.items || expensesData?.expenses || [];
+  const properties = propsData?.items || propsData?.properties || [];
   const categories = catsData?.categories || [];
 
   return (

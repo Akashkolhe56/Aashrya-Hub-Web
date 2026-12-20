@@ -26,10 +26,10 @@ interface AuditLogRow {
 export default function AdminAuditLogsPage() {
   const { data, isLoading } = useQuery({
     queryKey: ['admin', 'audit-logs'],
-    queryFn: () => apiRequest<{ logs: AuditLogRow[] }>('/admin/audit-logs'),
+    queryFn: () => apiRequest<{ items?: AuditLogRow[]; logs?: AuditLogRow[] }>('/admin/audit-logs'),
   });
 
-  const logs = data?.logs || [];
+  const logs = data?.items || data?.logs || [];
 
   return (
     <div className="space-y-6">

@@ -78,3 +78,30 @@ test('all required portal route entry points exist', () => {
     assert.equal(fs.existsSync(path.join(webRoot, rel)), true, `Missing route file: ${rel}`);
   }
 });
+
+test('web pages match authoritative backend API v1 request/response contracts', () => {
+  const aiPage = fs.readFileSync(path.join(webRoot, 'src', 'app', 'owner', 'ai', 'page.tsx'), 'utf8');
+  assert.equal(aiPage.includes('prompt: q'), true, 'AI page must send { prompt }');
+
+  const tenantBillsPage = fs.readFileSync(path.join(webRoot, 'src', 'app', 'tenant', 'bills', 'page.tsx'), 'utf8');
+  assert.equal(tenantBillsPage.includes('paymentChannel'), true, 'Tenant bills must send paymentChannel');
+  assert.equal(tenantBillsPage.includes("eventType: 'PAYMENT_PAID'"), true, 'Tenant bills demo webhook must use PAYMENT_PAID');
+  assert.equal(tenantBillsPage.includes('paymentMethod: offMode'), true, 'Offline report must send paymentMethod');
+
+  const ownerPaymentsPage = fs.readFileSync(path.join(webRoot, 'src', 'app', 'owner', 'payments', 'page.tsx'), 'utf8');
+  assert.equal(ownerPaymentsPage.includes('bankAccountNumber'), true, 'Payment collection setup must send bankAccountNumber');
+  assert.equal(ownerPaymentsPage.includes('bankIfsc'), true, 'Payment collection setup must send bankIfsc');
+  assert.equal(ownerPaymentsPage.includes('bankName'), true, 'Payment collection setup must send bankName');
+  assert.equal(ownerPaymentsPage.includes('{ action: decision }'), true, 'Offline payment verify must send { action }');
+
+  const unitDetailPage = fs.readFileSync(
+    path.join(webRoot, 'src', 'app', 'owner', 'properties', '[propertyId]', 'page.tsx'),
+    'utf8',
+  );
+  assert.equal(unitDetailPage.includes('unitCode'), true, 'Create unit must send unitCode');
+  assert.equal(unitDetailPage.includes('electricityRatePaise:'), true, 'Create unit must send electricityRatePaise');
+
+  const ownerDepositsPage = fs.readFileSync(path.join(webRoot, 'src', 'app', 'owner', 'deposits', 'page.tsx'), 'utf8');
+  assert.equal(ownerDepositsPage.includes('PROPERTY_DOC'), true, 'Document category must use PROPERTY_DOC enum');
+  assert.equal(ownerDepositsPage.includes('originalFilename'), true, 'Document table must read originalFilename');
+});

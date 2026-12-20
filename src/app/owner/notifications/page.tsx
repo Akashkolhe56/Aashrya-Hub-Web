@@ -24,7 +24,7 @@ export default function OwnerNotificationsPage() {
 
   const { data: notifData, isLoading } = useQuery({
     queryKey: ['owner', 'notifications'],
-    queryFn: () => apiRequest<{ notifications: NotificationRecord[] }>('/notifications'),
+    queryFn: () => apiRequest<{ items?: NotificationRecord[]; notifications?: NotificationRecord[] }>('/notifications'),
   });
 
   const { data: prefsData } = useQuery({
@@ -41,10 +41,15 @@ export default function OwnerNotificationsPage() {
   });
 
   const runRemindersMutation = useMutation({
-    mutationFn: () => apiRequest<{ sentCount: number }>('/notifications/reminders/run', { method: 'POST', body: {} }),
+    mutationFn: () =>
+      apiRequest<{ rentRemindersSent?: number; leaseExpiryRemindersSent?: number; sentCount?: number }>(
+        '/notifications/reminders/run',
+        { method: 'POST', body: {} },
+      ),
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ['owner', 'notifications'] });
-      pushToast(`Reminder check completed (${res.sentCount ?? 0} dispatched).`, 'success');
+      const totalSent = (res.rentRemindersSent ?? 0) + (res.leaseExpiryRemindersSent ?? 0) + (res.sentCount ?? 0);
+      pushToast(`Reminder check completed (${totalSent} dispatched).`, 'success');
     },
     onError: (err) => pushToast(err instanceof ApiClientError ? err.message : 'Unable to trigger reminders', 'error'),
   });
@@ -58,7 +63,7 @@ export default function OwnerNotificationsPage() {
     },
   });
 
-  const notifications = notifData?.notifications || [];
+  const notifications = notifData?.items || notifData?.notifications || [];
   const prefs = prefsData?.preferences;
 
   return (

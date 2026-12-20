@@ -32,7 +32,7 @@ export default function AdminOwnersPage() {
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin', 'owners'],
-    queryFn: () => apiRequest<{ owners: AdminOwnerRow[] }>('/admin/owners'),
+    queryFn: () => apiRequest<{ items?: AdminOwnerRow[]; owners?: AdminOwnerRow[] }>('/admin/owners'),
   });
 
   const suspendMutation = useMutation({
@@ -53,7 +53,7 @@ export default function AdminOwnersPage() {
     },
   });
 
-  const owners = data?.owners || [];
+  const owners = data?.items || data?.owners || [];
 
   return (
     <div className="space-y-6">

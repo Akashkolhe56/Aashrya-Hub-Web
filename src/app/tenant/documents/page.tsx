@@ -22,7 +22,7 @@ export default function TenantDocumentsPage() {
 
   const { data, isLoading } = useQuery({
     queryKey: ['tenant', 'documents'],
-    queryFn: () => apiRequest<{ documents: DocumentRecord[] }>('/documents'),
+    queryFn: () => apiRequest<{ items?: DocumentRecord[]; documents?: DocumentRecord[] }>('/documents'),
   });
 
   const uploadMutation = useMutation({
@@ -41,7 +41,7 @@ export default function TenantDocumentsPage() {
     onError: (err) => pushToast(err instanceof ApiClientError ? err.message : 'Upload failed', 'error'),
   });
 
-  const docs = data?.documents || [];
+  const docs = data?.items || data?.documents || [];
 
   return (
     <div className="space-y-6">
@@ -94,9 +94,9 @@ export default function TenantDocumentsPage() {
           {docs.map((doc) => (
             <Card key={doc.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
               <div>
-                <p className="font-medium text-[#111827]">{doc.fileName}</p>
+                <p className="font-medium text-[#111827]">{doc.originalFilename || doc.fileName}</p>
                 <p className="text-xs text-[#475569]">
-                  {doc.documentCategory} · {formatDateShort(doc.createdAt)}
+                  {doc.category || doc.documentCategory} · {formatDateShort(doc.createdAt)}
                 </p>
               </div>
               <div className="flex items-center gap-2">

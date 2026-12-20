@@ -5,6 +5,7 @@ import { useMutation } from '@tanstack/react-query';
 import { apiRequest, ApiClientError } from '@/lib/apiClient';
 import { useAuth } from '@/components/providers/AppProviders';
 import { useToast } from '@/components/ui/toast';
+import { getAuthUserDisplayName } from '@/types/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input, Textarea } from '@/components/ui/input';
@@ -14,12 +15,13 @@ export default function TenantProfilePage() {
   const { user, refetchUser } = useAuth();
   const { pushToast } = useToast();
 
-  const [fullName, setFullName] = React.useState(user?.fullName || '');
+  const [fullName, setFullName] = React.useState(getAuthUserDisplayName(user));
   const [ticketSubject, setTicketSubject] = React.useState('');
   const [ticketDesc, setTicketDesc] = React.useState('');
 
   React.useEffect(() => {
-    if (user?.fullName) setFullName(user.fullName);
+    const display = getAuthUserDisplayName(user);
+    if (display && display !== 'User') setFullName(display);
   }, [user]);
 
   const profileMutation = useMutation({

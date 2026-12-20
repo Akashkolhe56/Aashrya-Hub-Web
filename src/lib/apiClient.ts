@@ -1,7 +1,13 @@
 import type { ApiErrorResponse, ApiSuccessResponse } from '@/types/api';
 
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '') || 'http://localhost:4000/api/v1';
+const configuredApiBase = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '') || '';
+const isProdEnv = process.env.NEXT_PUBLIC_ENVIRONMENT === 'production';
+
+if (isProdEnv && (!configuredApiBase || configuredApiBase.includes('localhost'))) {
+  throw new Error('NEXT_PUBLIC_API_BASE_URL must be configured to a valid HTTPS origin in production.');
+}
+
+export const API_BASE_URL = configuredApiBase || 'http://localhost:4000/api/v1';
 
 export class ApiClientError extends Error {
   readonly status: number;

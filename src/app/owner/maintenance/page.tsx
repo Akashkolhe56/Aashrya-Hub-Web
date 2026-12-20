@@ -24,7 +24,7 @@ export default function OwnerMaintenancePage() {
 
   const { data, isLoading } = useQuery({
     queryKey: ['owner', 'maintenance'],
-    queryFn: () => apiRequest<{ requests: MaintenanceRecord[] }>('/maintenance'),
+    queryFn: () => apiRequest<{ items?: MaintenanceRecord[]; requests?: MaintenanceRecord[] }>('/maintenance'),
   });
 
   const statusMutation = useMutation({
@@ -37,7 +37,7 @@ export default function OwnerMaintenancePage() {
     onError: (err) => pushToast(err instanceof ApiClientError ? err.message : 'Update failed', 'error'),
   });
 
-  const requests = data?.requests || [];
+  const requests = data?.items || data?.requests || [];
 
   return (
     <div className="space-y-6">

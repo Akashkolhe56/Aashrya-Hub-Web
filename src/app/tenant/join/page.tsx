@@ -19,7 +19,8 @@ interface PreviewInvitation {
     city: string;
   };
   unit: {
-    unitNumber: string;
+    unitCode: string;
+    unitNumber?: string;
     monthlyRentPaise: number;
     securityDepositPaise: number;
   };
@@ -117,7 +118,7 @@ export default function TenantJoinInvitationPage() {
             <div className="grid gap-3 rounded-xl bg-[#F8FAFC] p-4 sm:grid-cols-3 text-sm">
               <div>
                 <p className="text-xs text-[#475569]">Unit</p>
-                <p className="font-semibold text-[#111827]">{preview.unit.unitNumber}</p>
+                <p className="font-semibold text-[#111827]">{preview.unit.unitCode || preview.unit.unitNumber}</p>
               </div>
               <div>
                 <p className="text-xs text-[#475569]">Monthly Rent</p>

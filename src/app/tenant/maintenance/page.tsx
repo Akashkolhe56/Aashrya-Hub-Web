@@ -27,7 +27,7 @@ export default function TenantMaintenancePage() {
 
   const { data: reqData, isLoading } = useQuery({
     queryKey: ['tenant', 'maintenance'],
-    queryFn: () => apiRequest<{ requests: MaintenanceRecord[] }>('/maintenance'),
+    queryFn: () => apiRequest<{ items?: MaintenanceRecord[]; requests?: MaintenanceRecord[] }>('/maintenance'),
   });
 
   const { data: tenanciesData } = useQuery({
@@ -43,8 +43,6 @@ export default function TenantMaintenancePage() {
       return apiRequest('/maintenance', {
         method: 'POST',
         body: {
-          propertyId: activeTenancy.propertyId,
-          unitId: activeTenancy.unitId,
           tenancyId: activeTenancy.id,
           title: title.trim(),
           category,
@@ -63,7 +61,7 @@ export default function TenantMaintenancePage() {
     onError: (err) => pushToast(err instanceof ApiClientError ? err.message : 'Unable to submit request', 'error'),
   });
 
-  const requests = reqData?.requests || [];
+  const requests = reqData?.items || reqData?.requests || [];
 
   return (
     <div className="space-y-6">

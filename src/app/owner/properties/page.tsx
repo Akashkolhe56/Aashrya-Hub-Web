@@ -51,8 +51,9 @@ function PropertiesInner() {
   });
 
   const createMutation = useMutation({
-    mutationFn: () =>
-      apiRequest<{ property: PropertyRecord }>('/properties', {
+    mutationFn: () => {
+      const parsedArea = totalAreaSqft ? Number(totalAreaSqft) : undefined;
+      return apiRequest<{ property: PropertyRecord }>('/properties', {
         method: 'POST',
         body: {
           name: name.trim(),
@@ -63,10 +64,20 @@ function PropertiesInner() {
           state: stateName.trim(),
           postalCode: postalCode.trim(),
           country: 'IN',
-          totalAreaValue: totalAreaSqft ? Number(totalAreaSqft) : undefined,
+          totalAreaValue: parsedArea,
+          totalAreaUnit: parsedArea ? 'SQFT' : undefined,
           description: description.trim() || undefined,
+          ...(category === 'WAREHOUSE' && parsedArea
+            ? {
+                warehouseDetails: {
+                  totalArea: parsedArea,
+                  measurementUnit: 'SQFT',
+                },
+              }
+            : {}),
         },
-      }),
+      });
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['owner', 'properties'] });
       qc.invalidateQueries({ queryKey: ['owner', 'portfolio-overview'] });
@@ -186,8 +197,10 @@ function PropertiesInner() {
                     {prop.addressLine1}, {prop.city}, {prop.state}
                   </p>
                   <div className="mt-4 flex flex-wrap gap-3 text-xs text-[#475569]">
-                    <span>Type: {prop.propertyType}</span>
-                    {prop.totalAreaSqft ? <span>Area: {prop.totalAreaSqft} sq.ft</span> : null}
+                    <span>Type: {prop.propertySubtype || prop.propertyType || prop.category}</span>
+                    {(prop.totalAreaValue ?? prop.totalAreaSqft) ? (
+                      <span>Area: {prop.totalAreaValue ?? prop.totalAreaSqft} {prop.totalAreaUnit || 'sq.ft'}</span>
+                    ) : null}
                   </div>
                 </div>
 

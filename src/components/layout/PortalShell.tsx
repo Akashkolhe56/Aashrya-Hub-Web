@@ -32,7 +32,7 @@ import {
 import { cn } from '@/lib/cn';
 import { API_BASE_URL } from '@/lib/apiClient';
 import { useAuth } from '@/components/providers/AppProviders';
-import type { UserRole } from '@/types/api';
+import { getAuthUserDisplayName, type UserRole } from '@/types/api';
 import { Badge } from '@/components/ui/badge';
 
 export interface NavItem {
@@ -187,7 +187,7 @@ export function PortalShell({ requiredRole, portalLabel, navItems, children }: P
 
         <div className="flex items-center gap-3">
           <div className="hidden text-right sm:block">
-            <p className="text-sm font-medium text-[#111827] leading-tight">{user.fullName}</p>
+            <p className="text-sm font-medium text-[#111827] leading-tight">{getAuthUserDisplayName(user)}</p>
             <p className="text-xs text-[#475569]">{user.email || user.phone}</p>
           </div>
           <button

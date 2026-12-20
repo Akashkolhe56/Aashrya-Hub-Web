@@ -29,7 +29,7 @@ export default function OwnerTenantsPage() {
     queryKey: ['owner', 'tenancies', statusFilter],
     queryFn: () => {
       const qs = statusFilter === 'ALL' ? '' : `?status=${statusFilter}`;
-      return apiRequest<{ tenancies: TenancyRecord[] }>(`/tenancies${qs}`);
+      return apiRequest<{ items?: TenancyRecord[]; tenancies?: TenancyRecord[] }>(`/tenancies${qs}`);
     },
   });
 
@@ -52,7 +52,7 @@ export default function OwnerTenantsPage() {
     onError: (err) => pushToast(err instanceof ApiClientError ? err.message : 'Reject failed', 'error'),
   });
 
-  const tenancies = data?.tenancies || [];
+  const tenancies = data?.items || data?.tenancies || [];
 
   return (
     <div className="space-y-6">
@@ -64,7 +64,7 @@ export default function OwnerTenantsPage() {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {['ALL', 'PENDING_APPROVAL', 'ACTIVE', 'MOVED_OUT', 'REJECTED'].map((st) => (
+        {['ALL', 'PENDING_APPROVAL', 'ACTIVE', 'MOVING_OUT', 'CLOSED', 'REJECTED'].map((st) => (
           <button
             key={st}
             type="button"
@@ -109,7 +109,7 @@ export default function OwnerTenantsPage() {
                   </TableCell>
                   <TableCell>
                     <p className="font-medium">{t.propertyName || t.propertyId}</p>
-                    <p className="text-xs text-[#475569]">Unit {t.unitNumber || t.unitId}</p>
+                    <p className="text-xs text-[#475569]">Unit {t.unitCode || t.unitNumber || t.unitId}</p>
                   </TableCell>
                   <TableCell>{formatDateShort(t.joiningDate)}</TableCell>
                   <TableCell className="tabular-nums font-medium">

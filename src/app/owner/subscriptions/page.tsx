@@ -24,7 +24,11 @@ export default function OwnerSubscriptionsPage() {
 
   const { data: meData, isLoading: meLoading } = useQuery({
     queryKey: ['owner', 'subscription-me'],
-    queryFn: () => apiRequest<{ subscription: OwnerSubscription | null }>('/subscriptions/me'),
+    queryFn: () =>
+      apiRequest<{
+        subscription: OwnerSubscription | null;
+        usage?: { activePropertiesCount: number; activeUnitsCount: number };
+      }>('/subscriptions/me'),
   });
 
   const { data: plansData, isLoading: plansLoading } = useQuery({
@@ -34,12 +38,12 @@ export default function OwnerSubscriptionsPage() {
 
   const checkoutMutation = useMutation({
     mutationFn: (planId: string) =>
-      apiRequest<{ order: { id: string; isDemoMode?: boolean } }>('/subscriptions/checkout', {
+      apiRequest<{ orderId: string; isDemoMode?: boolean }>('/subscriptions/checkout', {
         method: 'POST',
         body: { planId, durationMonths },
       }),
     onSuccess: (res) => {
-      setPendingOrder({ orderId: res.order.id, isDemoMode: res.order.isDemoMode });
+      setPendingOrder({ orderId: res.orderId, isDemoMode: res.isDemoMode });
       pushToast('Subscription order created (PENDING webhook verification).', 'info');
     },
     onError: (err) => pushToast(err instanceof ApiClientError ? err.message : 'Checkout failed', 'error'),
@@ -49,7 +53,7 @@ export default function OwnerSubscriptionsPage() {
     mutationFn: (orderId: string) =>
       apiRequest('/subscriptions/demo-simulate-webhook', {
         method: 'POST',
-        body: { orderId, outcome: 'SUCCESS' },
+        body: { orderId, outcome: 'PAID' },
       }),
     onSuccess: () => {
       setPendingOrder(null);
@@ -88,7 +92,7 @@ export default function OwnerSubscriptionsPage() {
               <div>
                 <CardTitle>Current Plan: {current.planName}</CardTitle>
                 <CardDescription>
-                  Valid until {formatDateShort(current.endAt)} ({current.durationMonths} month cycle)
+                  Valid until {formatDateShort(current.currentPeriodEnd ?? current.endAt)} ({current.durationMonths} month cycle)
                 </CardDescription>
               </div>
               <Badge variant={statusBadgeVariant(current.status)}>{current.status}</Badge>
@@ -99,13 +103,15 @@ export default function OwnerSubscriptionsPage() {
               <div>
                 <p className="text-xs text-[#475569]">Units Used</p>
                 <p className="font-semibold text-[#111827]">
-                  {current.usage?.unitsUsed ?? 0} / {current.usage?.maxUnits ?? 0}
+                  {meData?.usage?.activeUnitsCount ?? current.usage?.unitsUsed ?? 0} /{' '}
+                  {current.maxUnits ?? current.usage?.maxUnits ?? 0}
                 </p>
               </div>
               <div>
                 <p className="text-xs text-[#475569]">Properties Used</p>
                 <p className="font-semibold text-[#111827]">
-                  {current.usage?.propertiesUsed ?? 0} / {current.usage?.maxProperties ?? 0}
+                  {meData?.usage?.activePropertiesCount ?? current.usage?.propertiesUsed ?? 0} /{' '}
+                  {current.maxProperties ?? current.usage?.maxProperties ?? 0}
                 </p>
               </div>
             </div>
@@ -157,12 +163,18 @@ export default function OwnerSubscriptionsPage() {
       ) : (
         <div className="grid gap-5 md:grid-cols-3">
           {plans.map((plan) => {
-            let feats: string[] = [];
-            try {
-              feats = JSON.parse(plan.featuresJson || '[]');
-            } catch {
-              feats = [];
-            }
+            const feats: string[] = plan.features
+              ? Object.entries(plan.features)
+                  .filter(([, enabled]) => Boolean(enabled))
+                  .map(([key]) => key.replace(/([A-Z])/g, ' $1').replace(/_/g, ' '))
+              : (() => {
+                  try {
+                    const parsed = JSON.parse(plan.featuresJson || '[]');
+                    return Array.isArray(parsed) ? parsed : [];
+                  } catch {
+                    return [];
+                  }
+                })();
             return (
               <Card key={plan.id} className="flex flex-col justify-between p-6">
                 <div>

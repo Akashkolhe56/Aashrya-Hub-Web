@@ -55,20 +55,19 @@ export default function OwnerPropertyDetailPage() {
 
   const createUnitMutation = useMutation({
     mutationFn: () => {
-      const cat = data?.property.category || 'RESIDENTIAL';
-      const unitType = cat === 'COMMERCIAL' ? 'SHOP' : cat === 'WAREHOUSE' ? 'WAREHOUSE_UNIT' : 'ROOM';
+      const parsedArea = areaSqft ? Number(areaSqft) : undefined;
       return apiRequest('/units', {
         method: 'POST',
         body: {
           propertyId,
-          unitType,
-          unitNumber: unitNumber.trim(),
-          floor: floor.trim() || undefined,
+          unitCode: unitNumber.trim(),
+          floorLabel: floor.trim() || undefined,
           monthlyRentPaise: Math.round(Number(monthlyRentRupees || 0) * 100),
           securityDepositPaise: Math.round(Number(securityDepositRupees || 0) * 100),
-          electricityRatePaisePerUnit: Math.round(Number(electricityRateRupees || 0) * 100),
-          areaSqft: areaSqft ? Number(areaSqft) : undefined,
-          isDivisibleSpace,
+          electricityRatePaise: Math.round(Number(electricityRateRupees || 0) * 100),
+          areaValue: parsedArea,
+          areaUnit: parsedArea ? 'SQFT' : undefined,
+          isDivisible: isDivisibleSpace,
         },
       });
     },
@@ -186,10 +185,11 @@ export default function OwnerPropertyDetailPage() {
                 <div className="flex items-start justify-between">
                   <div>
                     <p className="text-base font-semibold text-[#111827]">
-                      {unitLabel} {u.unitNumber}
+                      {unitLabel} {u.unitCode || u.unitNumber}
                     </p>
                     <p className="text-xs text-[#475569]">
-                      Floor: {u.floor || '—'} {u.areaSqft ? `· ${u.areaSqft} sq.ft` : ''}
+                      Floor: {u.floorLabel || u.floor || '—'}{' '}
+                      {(u.areaValue ?? u.areaSqft) ? `· ${u.areaValue ?? u.areaSqft} ${u.areaUnit || 'sq.ft'}` : ''}
                     </p>
                   </div>
                   <Badge variant={statusBadgeVariant(u.occupancyStatus)}>{u.occupancyStatus}</Badge>

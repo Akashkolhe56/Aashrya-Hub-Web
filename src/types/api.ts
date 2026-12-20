@@ -26,13 +26,31 @@ export interface ApiErrorResponse {
 export interface AuthUser {
   id: string;
   role: UserRole;
-  fullName: string;
+  fullName?: string;
   email: string | null;
   phone: string | null;
   status: string;
   emailVerified?: boolean;
   phoneVerified?: boolean;
   avatarUrl?: string | null;
+  profile?: {
+    fullName?: string | null;
+    businessName?: string | null;
+    city?: string | null;
+    state?: string | null;
+    postalCode?: string | null;
+    address?: string | null;
+    onboardingCompleted?: boolean;
+    occupation?: string | null;
+    permanentAddress?: string | null;
+    emergencyContactName?: string | null;
+    emergencyContactPhone?: string | null;
+  } | null;
+}
+
+export function getAuthUserDisplayName(user: AuthUser | null | undefined): string {
+  if (!user) return '';
+  return user.profile?.fullName || user.fullName || user.email || user.phone || 'User';
 }
 
 export interface SessionRecord {
@@ -81,14 +99,17 @@ export interface PropertyRecord {
   ownerId: string;
   name: string;
   category: PropertyCategory;
-  propertyType: string;
+  propertySubtype?: string;
+  propertyType?: string;
   description: string | null;
   addressLine1: string;
   city: string;
   state: string;
   postalCode: string;
   country: string;
-  totalAreaSqft: number | null;
+  totalAreaValue?: number | null;
+  totalAreaUnit?: string | null;
+  totalAreaSqft?: number | null;
   status: string;
   createdAt: string;
   unitCount?: number;
@@ -99,22 +120,33 @@ export interface UnitRecord {
   id: string;
   propertyId: string;
   ownerId: string;
-  unitType: string;
-  unitNumber: string;
-  floor: string | null;
-  areaSqft: number | null;
-  measurementUnit: string | null;
+  unitCategory?: string;
+  unitType?: string;
+  unitCode: string;
+  unitNumber?: string;
+  floorLabel?: string | null;
+  floor?: string | null;
+  areaValue?: number | null;
+  areaUnit?: string | null;
+  areaSqft?: number | null;
+  measurementUnit?: string | null;
   monthlyRentPaise: number;
   securityDepositPaise: number;
   maintenanceChargePaise: number;
-  electricityRatePaisePerUnit: number;
+  electricityRatePaise?: number;
+  electricityRatePaisePerUnit?: number;
   occupancyCapacity: number | null;
   occupancyStatus: string;
-  isDivisibleSpace: boolean;
+  isDivisible?: boolean;
+  isDivisibleSpace?: boolean;
   commercialUsageCategory: string | null;
-  amenitiesJson: string | null;
-  description: string | null;
-  status: string;
+  amenitiesJson?: string | null;
+  description?: string | null;
+  status?: string;
+  activeInvitationCode?: string | null;
+  tenantName?: string | null;
+  outstandingBalancePaise?: number;
+  nextDueDate?: string | null;
   currentTenancy?: {
     id: string;
     tenantName: string;
@@ -132,32 +164,69 @@ export interface InvitationRecord {
   status: string;
   expiresAt: string | null;
   createdAt: string;
+  unitCode?: string;
   unitNumber?: string;
   propertyName?: string;
 }
 
 export interface TenancyRecord {
   id: string;
-  propertyId: string;
-  unitId: string;
-  ownerId: string;
-  tenantId: string;
+  propertyId?: string;
+  unitId?: string;
+  ownerId?: string;
+  tenantId?: string;
   status: string;
   joiningDate: string;
   leaseStartDate: string | null;
   leaseEndDate: string | null;
   monthlyRentPaise: number;
   securityDepositPaise: number;
-  leasedAreaSqft: number | null;
-  occupantsCount: number | null;
-  billingCycleDay: number | null;
-  nextDueDate: string | null;
+  leasedAreaSqft?: number | null;
+  occupantsCount?: number | null;
+  billingCycleDay?: number | null;
+  billingDayOfMonth?: number | null;
+  nextDueDate?: string | null;
   propertyName?: string;
+  unitCode?: string;
   unitNumber?: string;
-  tenantName?: string;
-  tenantEmail?: string;
-  tenantPhone?: string;
+  tenantName?: string | null;
+  tenantEmail?: string | null;
+  tenantPhone?: string | null;
   outstandingPaise?: number;
+  property?: {
+    id: string;
+    name: string;
+    category: string;
+    addressLine1: string;
+    city: string;
+    state: string;
+  };
+  unit?: {
+    id: string;
+    unitCode: string;
+    floorLabel?: string | null;
+  };
+  tenant?: {
+    id: string;
+    fullName: string | null;
+    email: string | null;
+    phone: string | null;
+  };
+  leaseAgreement?: {
+    id: string;
+    agreementNumber: string;
+    startDate: string;
+    endDate: string | null;
+    status: string;
+    termsSummary: string | null;
+  } | null;
+  moveOutSettlement?: {
+    moveOutDate: string;
+    finalSettlementPaise: number;
+    depositDeductionPaise: number;
+    depositRefundPaise: number;
+    settlementNotes: string | null;
+  } | null;
 }
 
 export interface BillItemRecord {
@@ -172,26 +241,28 @@ export interface BillItemRecord {
 export interface BillRecord {
   id: string;
   tenancyId: string;
-  propertyId: string;
-  unitId: string;
-  ownerId: string;
-  tenantId: string;
+  propertyId?: string;
+  unitId?: string;
+  ownerId?: string;
+  tenantId?: string;
   billNumber: string;
   billingPeriodStart: string;
   billingPeriodEnd: string;
   dueDate: string;
   status: string;
-  subtotalPaise: number;
-  previousOutstandingPaise: number;
-  discountPaise: number;
-  taxPaise: number;
+  subtotalPaise?: number;
+  previousOutstandingPaise?: number;
+  discountPaise?: number;
+  taxPaise?: number;
   totalAmountPaise: number;
   paidAmountPaise: number;
-  outstandingAmountPaise: number;
+  balancePaise: number;
+  outstandingAmountPaise?: number;
   currency: string;
   propertyName?: string;
+  unitCode?: string;
   unitNumber?: string;
-  tenantName?: string;
+  tenantName?: string | null;
   items?: BillItemRecord[];
 }
 
@@ -200,33 +271,34 @@ export interface MeterRecord {
   propertyId: string;
   unitId: string | null;
   meterNumber: string;
-  meterType: string;
-  ratePaisePerUnit: number;
-  latestReading: number | null;
-  status: string;
+  label?: string;
+  meterType?: string;
+  ratePerUnitPaise?: number;
+  ratePaisePerUnit?: number;
+  latestReading?: number | null;
+  status?: string;
+  isActive?: boolean;
 }
 
 export interface PaymentRecord {
   id: string;
   billId: string;
-  tenancyId: string;
-  ownerId: string;
-  tenantId: string;
+  tenancyId?: string;
+  ownerId?: string;
+  tenantId?: string;
   amountPaise: number;
-  currency: string;
-  paymentMode: string;
-  paymentChannel: string;
-  verificationStatus: string;
+  currency?: string;
+  paymentSource: string;
+  paymentMethod: string;
   status: string;
-  gatewayProvider: string | null;
-  gatewayPaymentId: string | null;
-  referenceNumber: string | null;
+  provider: string | null;
+  receiptNumber: string | null;
   paidAt: string | null;
-  createdAt: string;
-  isDemoMode?: boolean;
-  tenantName?: string;
+  createdAt?: string;
+  tenantName?: string | null;
   billNumber?: string;
   propertyName?: string;
+  unitCode?: string;
 }
 
 export interface SubscriptionPlan {
@@ -238,8 +310,10 @@ export interface SubscriptionPlan {
   maxUnits: number;
   maxProperties: number;
   isVisible: boolean;
-  durationsMonthsJson: string;
-  featuresJson: string;
+  allowedDurations?: number[];
+  features?: Record<string, boolean>;
+  durationsMonthsJson?: string;
+  featuresJson?: string;
 }
 
 export interface OwnerSubscription {
@@ -249,68 +323,75 @@ export interface OwnerSubscription {
   planCode: string;
   status: string;
   durationMonths: number;
-  startAt: string;
-  endAt: string;
-  graceEndsAt: string | null;
-  usage: {
-    unitsUsed: number;
-    maxUnits: number;
-    propertiesUsed: number;
-    maxProperties: number;
+  monthlyPricePaise?: number;
+  maxProperties?: number;
+  maxUnits?: number;
+  currentPeriodStart?: string | null;
+  currentPeriodEnd?: string | null;
+  graceEndsAt?: string | null;
+  endAt?: string;
+  usage?: {
+    unitsUsed?: number;
+    maxUnits?: number;
+    propertiesUsed?: number;
+    maxProperties?: number;
   };
 }
 
 export interface GatewayCollectionAccount {
   id: string;
-  gatewayProvider: string;
+  provider: string;
+  vendorAccountId?: string | null;
   onboardingStatus: string;
   settlementStatus: string;
   accountHolderName: string;
-  maskedAccountNumber: string;
-  ifscCode: string;
+  bankAccountLast4?: string | null;
+  bankIfsc?: string | null;
+  bankName?: string | null;
   upiId: string | null;
-  isDemoMode: boolean;
-  directQrEnabled: boolean;
+  isGatewayVerified?: boolean;
+  hasDirectUpiQr?: boolean;
 }
 
 export interface DepositRecord {
   id: string;
   tenancyId: string;
-  propertyId: string;
-  unitId: string;
-  ownerId: string;
-  tenantId: string;
+  propertyId?: string;
+  unitId?: string;
+  ownerId?: string;
+  tenantId?: string;
   expectedAmountPaise: number;
   heldAmountPaise: number;
   refundedAmountPaise: number;
   deductedAmountPaise: number;
+  availableHeldPaise?: number;
   status: string;
   propertyName?: string;
+  unitCode?: string;
   unitNumber?: string;
-  tenantName?: string;
+  tenantName?: string | null;
 }
 
 export interface MaintenanceRecord {
   id: string;
-  propertyId: string;
-  unitId: string | null;
-  tenancyId: string | null;
+  propertyId?: string;
+  unitId?: string | null;
+  tenancyId?: string | null;
   title: string;
   category: string;
   priority: string;
   description: string;
   status: string;
-  assignedTo: string | null;
-  estimatedCostPaise: number | null;
-  actualCostPaise: number | null;
+  assignedToName?: string | null;
   createdAt: string;
   propertyName?: string;
+  unitCode?: string;
   unitNumber?: string;
 }
 
 export interface ExpenseRecord {
   id: string;
-  propertyId: string;
+  propertyId: string | null;
   categoryId: string;
   categoryName?: string;
   propertyName?: string;
@@ -322,13 +403,15 @@ export interface ExpenseRecord {
 
 export interface DocumentRecord {
   id: string;
-  ownerId: string;
+  ownerId?: string | null;
   propertyId: string | null;
   tenancyId: string | null;
-  documentCategory: string;
-  fileName: string;
+  category: string;
+  documentCategory?: string;
+  originalFilename: string;
+  fileName?: string;
   mimeType: string;
-  fileSizeBytes: number;
+  sizeBytes?: number;
   isSensitive: boolean;
   createdAt: string;
 }

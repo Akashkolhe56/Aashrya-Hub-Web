@@ -37,7 +37,7 @@ export default function TenantDepositPage() {
               <div className="flex items-start justify-between">
                 <div>
                   <h2 className="text-base font-semibold text-[#111827]">{d.propertyName}</h2>
-                  <p className="text-xs text-[#475569]">Unit {d.unitNumber}</p>
+                  <p className="text-xs text-[#475569]">Unit {d.unitCode || d.unitNumber}</p>
                 </div>
                 <Badge variant={statusBadgeVariant(d.status)}>{d.status}</Badge>
               </div>

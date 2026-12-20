@@ -10,35 +10,42 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
-interface AiInteraction {
+interface AiLogItem {
   id: string;
-  queryText: string;
-  toolUsed: string;
-  responseText: string;
-  requiresApproval: boolean;
+  promptSummary: string;
+  toolsCalled: string[];
   approvalStatus: string;
   createdAt: string;
+}
+
+interface AiQueryResult {
+  interactionId: string;
+  promptText: string;
+  answer: string;
+  toolsCalled: string[];
+  requiresHumanApproval: boolean;
+  approvalStatus: string;
 }
 
 export default function OwnerAiAssistantPage() {
   const qc = useQueryClient();
   const { pushToast } = useToast();
   const [prompt, setPrompt] = React.useState('');
-  const [latestAnswer, setLatestAnswer] = React.useState<AiInteraction | null>(null);
+  const [latestAnswer, setLatestAnswer] = React.useState<AiQueryResult | null>(null);
 
   const { data: logsData } = useQuery({
     queryKey: ['owner', 'ai-logs'],
-    queryFn: () => apiRequest<{ logs: AiInteraction[] }>('/ai/logs'),
+    queryFn: () => apiRequest<{ logs: AiLogItem[] }>('/ai/logs'),
   });
 
   const queryMutation = useMutation({
     mutationFn: (q: string) =>
-      apiRequest<{ interaction: AiInteraction }>('/ai/query', {
+      apiRequest<Omit<AiQueryResult, 'promptText'>>('/ai/query', {
         method: 'POST',
-        body: { query: q },
+        body: { prompt: q },
       }),
-    onSuccess: (res) => {
-      setLatestAnswer(res.interaction);
+    onSuccess: (res, q) => {
+      setLatestAnswer({ ...res, promptText: q });
       setPrompt('');
       qc.invalidateQueries({ queryKey: ['owner', 'ai-logs'] });
     },
@@ -90,14 +97,14 @@ export default function OwnerAiAssistantPage() {
             <div className="flex items-center justify-between gap-2">
               <CardTitle className="inline-flex items-center gap-2 text-[#0F766E]">
                 <ShieldCheck className="h-4 w-4" />
-                Tool Used: {latestAnswer.toolUsed}
+                Tools Used: {(latestAnswer.toolsCalled || []).join(', ') || 'Portfolio Query'}
               </CardTitle>
-              <Badge variant="teal">{latestAnswer.approvalStatus}</Badge>
+              <Badge variant="teal">{latestAnswer.approvalStatus || 'ANSWERED'}</Badge>
             </div>
-            <CardDescription className="text-[#111827] font-medium">{latestAnswer.queryText}</CardDescription>
+            <CardDescription className="text-[#111827] font-medium">{latestAnswer.promptText}</CardDescription>
           </CardHeader>
           <CardContent className="whitespace-pre-line text-sm leading-relaxed text-[#111827]">
-            {latestAnswer.responseText}
+            {latestAnswer.answer}
           </CardContent>
         </Card>
       )}
@@ -114,14 +121,16 @@ export default function OwnerAiAssistantPage() {
             logs.map((log) => (
               <div key={log.id} className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-semibold text-[#111827]">{log.queryText}</p>
+                  <p className="font-semibold text-[#111827]">{log.promptSummary}</p>
                   <div className="flex items-center gap-2">
                     <Badge variant={statusBadgeVariant(log.approvalStatus)}>{log.approvalStatus}</Badge>
                     <span className="text-xs text-[#64748B]">{formatDateShort(log.createdAt)}</span>
                   </div>
                 </div>
-                <p className="mt-2 whitespace-pre-line text-[#475569]">{log.responseText}</p>
-                {log.requiresApproval && log.approvalStatus === 'PENDING' && (
+                {log.toolsCalled?.length ? (
+                  <p className="mt-1 text-xs text-[#475569]">Tools: {log.toolsCalled.join(', ')}</p>
+                ) : null}
+                {log.approvalStatus === 'DRAFTED' && (
                   <div className="mt-3 flex gap-2">
                     <Button size="sm" onClick={() => reviewMutation.mutate({ id: log.id, decision: 'APPROVED' })}>
                       <Check className="h-3.5 w-3.5" />

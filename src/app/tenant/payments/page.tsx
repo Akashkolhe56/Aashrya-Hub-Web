@@ -56,10 +56,10 @@ export default function TenantPaymentsPage() {
                 <TableRow key={p.id}>
                   <TableCell>{formatDateShort(p.paidAt || p.createdAt)}</TableCell>
                   <TableCell className="font-mono text-xs">{p.billNumber || p.billId}</TableCell>
-                  <TableCell>{p.paymentMode}</TableCell>
+                  <TableCell>{p.paymentMethod}</TableCell>
                   <TableCell className="tabular-nums font-semibold">{formatInrFromPaise(p.amountPaise)}</TableCell>
                   <TableCell>
-                    <Badge variant={statusBadgeVariant(p.verificationStatus)}>{p.verificationStatus}</Badge>
+                    <Badge variant={statusBadgeVariant(p.status)}>{p.status}</Badge>
                   </TableCell>
                   <TableCell>
                     <Button

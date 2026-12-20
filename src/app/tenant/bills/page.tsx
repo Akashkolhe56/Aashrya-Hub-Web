@@ -22,12 +22,16 @@ import { Select } from '@/components/ui/select';
 import { EmptyState, Skeleton } from '@/components/ui/skeleton';
 
 interface CreatedPaymentOrder {
-  id: string;
+  orderId: string;
+  orderCode: string;
   amountPaise: number;
-  gatewayProvider: string;
-  upiIntentUri?: string;
-  qrCodeData?: string;
-  isDemoMode?: boolean;
+  provider: string;
+  checkout?: {
+    upiIntentUri?: string;
+    qrData?: string;
+    upiQrData?: string;
+    mode?: string;
+  };
 }
 
 export default function TenantBillsPage() {
@@ -51,27 +55,27 @@ export default function TenantBillsPage() {
   const createOrderMutation = useMutation({
     mutationFn: () => {
       if (!payBill) throw new Error('No bill');
-      return apiRequest<{ order: CreatedPaymentOrder }>('/payments/rent/orders', {
+      return apiRequest<CreatedPaymentOrder>('/payments/rent/orders', {
         method: 'POST',
         body: {
           billId: payBill.id,
           amountPaise: Math.round(Number(payAmountRupees) * 100),
-          paymentMethod: 'UPI',
+          paymentChannel: 'UPI_INTENT',
         },
       });
     },
     onSuccess: (res) => {
-      setActiveOrder(res.order);
+      setActiveOrder(res);
       pushToast('Gateway payment order initiated. Awaiting webhook confirmation.', 'info');
     },
     onError: (err) => pushToast(err instanceof ApiClientError ? err.message : 'Unable to start checkout', 'error'),
   });
 
   const demoWebhookMutation = useMutation({
-    mutationFn: (orderId: string) =>
+    mutationFn: (orderCode: string) =>
       apiRequest('/payments/demo-simulate-webhook', {
         method: 'POST',
-        body: { orderId, outcome: 'SUCCESS' },
+        body: { orderCode, eventType: 'PAYMENT_PAID', paymentMethod: 'UPI_INTENT' },
       }),
     onSuccess: () => {
       setActiveOrder(null);
@@ -90,7 +94,7 @@ export default function TenantBillsPage() {
         method: 'POST',
         body: {
           amountPaise: Math.round(Number(offAmountRupees) * 100),
-          paymentMode: offMode,
+          paymentMethod: offMode,
           referenceNumber: offRef.trim(),
         },
       });
@@ -122,13 +126,15 @@ export default function TenantBillsPage() {
         <EmptyState title="No bills issued yet" description="When your Owner publishes a monthly bill, it will appear here." />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
-          {bills.map((b) => (
+          {bills.map((b) => {
+            const openDuePaise = b.balancePaise ?? b.outstandingAmountPaise ?? 0;
+            return (
             <Card key={b.id} className="p-6">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="font-mono text-xs font-medium text-[#475569]">{b.billNumber}</p>
                   <h2 className="mt-1 text-lg font-semibold text-[#111827]">
-                    {b.propertyName} · Unit {b.unitNumber}
+                    {b.propertyName} · Unit {b.unitCode || b.unitNumber}
                   </h2>
                   <p className="text-xs text-[#475569]">Due {formatDateShort(b.dueDate)}</p>
                 </div>
@@ -151,19 +157,19 @@ export default function TenantBillsPage() {
                 <div>
                   <p className="text-[#475569]">Remaining Due</p>
                   <p className="mt-0.5 text-sm font-semibold tabular-nums text-[#D97706]">
-                    {formatInrFromPaise(b.outstandingAmountPaise)}
+                    {formatInrFromPaise(openDuePaise)}
                   </p>
                 </div>
               </div>
 
               <div className="mt-5 flex flex-wrap gap-2.5">
-                {b.outstandingAmountPaise > 0 && b.status !== 'CANCELLED' && (
+                {openDuePaise > 0 && b.status !== 'CANCELLED' && (
                   <>
                     <Button
                       size="sm"
                       onClick={() => {
                         setPayBill(b);
-                        setPayAmountRupees(String(b.outstandingAmountPaise / 100));
+                        setPayAmountRupees(String(openDuePaise / 100));
                         setActiveOrder(null);
                       }}
                     >
@@ -175,7 +181,7 @@ export default function TenantBillsPage() {
                       variant="outline"
                       onClick={() => {
                         setOfflineBill(b);
-                        setOffAmountRupees(String(b.outstandingAmountPaise / 100));
+                        setOffAmountRupees(String(openDuePaise / 100));
                       }}
                     >
                       <FileCheck2 className="h-4 w-4" />
@@ -197,7 +203,8 @@ export default function TenantBillsPage() {
                 </Button>
               </div>
             </Card>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -221,14 +228,14 @@ export default function TenantBillsPage() {
           >
             <div>
               <Label htmlFor="pay-amt" requiredMark>
-                Payment Amount (₹) — Max {formatInrFromPaise(payBill?.outstandingAmountPaise)}
+                Payment Amount (₹) — Max {formatInrFromPaise(payBill?.balancePaise ?? payBill?.outstandingAmountPaise)}
               </Label>
               <Input
                 id="pay-amt"
                 type="number"
                 required
                 min="1"
-                max={(payBill?.outstandingAmountPaise || 0) / 100}
+                max={((payBill?.balancePaise ?? payBill?.outstandingAmountPaise) || 0) / 100}
                 value={payAmountRupees}
                 onChange={(e) => setPayAmountRupees(e.target.value)}
               />
@@ -241,27 +248,27 @@ export default function TenantBillsPage() {
           <div className="space-y-4">
             <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-sm">
               <p className="font-semibold text-[#111827]">
-                Order Created: <span className="font-mono">{activeOrder.id}</span>
+                Order Created: <span className="font-mono">{activeOrder.orderCode}</span>
               </p>
               <p className="mt-1 text-[#475569]">
-                Gateway: {activeOrder.gatewayProvider} · Amount: {formatInrFromPaise(activeOrder.amountPaise)}
+                Gateway: {activeOrder.provider} · Amount: {formatInrFromPaise(activeOrder.amountPaise)}
               </p>
-              {activeOrder.upiIntentUri && (
+              {activeOrder.checkout?.upiIntentUri && (
                 <a
-                  href={activeOrder.upiIntentUri}
+                  href={activeOrder.checkout.upiIntentUri}
                   className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[#111827] px-3.5 py-2 text-xs font-medium text-white"
                 >
                   Launch UPI Intent App
                 </a>
               )}
-              {activeOrder.qrCodeData && (
+              {(activeOrder.checkout?.upiQrData || activeOrder.checkout?.qrData) && (
                 <p className="mt-3 break-all rounded bg-white p-2 font-mono text-xs text-[#475569]">
-                  QR Payload: {activeOrder.qrCodeData}
+                  QR Payload: {activeOrder.checkout.upiQrData || activeOrder.checkout.qrData}
                 </p>
               )}
             </div>
 
-            {activeOrder.isDemoMode && (
+            {(activeOrder.provider === 'DEMO' || activeOrder.checkout?.mode === 'DEMO_SIMULATED') && (
               <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4 text-xs text-[#92400E]">
                 <p className="font-semibold">Demo Gateway Adapter Mode</p>
                 <p className="mt-1">
@@ -271,7 +278,7 @@ export default function TenantBillsPage() {
                   size="sm"
                   className="mt-3"
                   loading={demoWebhookMutation.isPending}
-                  onClick={() => demoWebhookMutation.mutate(activeOrder.id)}
+                  onClick={() => demoWebhookMutation.mutate(activeOrder.orderCode)}
                 >
                   Simulate Verified Payment Webhook (Demo)
                 </Button>

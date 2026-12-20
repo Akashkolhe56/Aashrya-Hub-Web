@@ -13,9 +13,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 interface ConversationItem {
   id: string;
-  subject: string;
-  tenantName?: string;
-  updatedAt: string;
+  subject: string | null;
+  tenantName?: string | null;
+  lastMessageAt?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 interface MessageItem {
@@ -84,9 +86,9 @@ export default function OwnerMessagesPage() {
                   activeId === c.id ? 'bg-[#F0FDFA]' : 'hover:bg-[#F8FAFC]'
                 }`}
               >
-                <p className="font-medium text-[#111827]">{c.subject}</p>
+                <p className="font-medium text-[#111827]">{c.subject || 'Tenancy Discussion'}</p>
                 <p className="mt-0.5 text-xs text-[#475569]">
-                  {c.tenantName || 'Tenancy Thread'} · {formatDateShort(c.updatedAt)}
+                  {c.tenantName || 'Tenancy Thread'} · {formatDateShort(c.lastMessageAt || c.createdAt || c.updatedAt)}
                 </p>
               </button>
             ))}

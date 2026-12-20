@@ -8,17 +8,26 @@ import { Skeleton, EmptyState } from '@/components/ui/skeleton';
 interface AdminOverview {
   totalOwners: number;
   totalTenants: number;
-  properties: {
+  totalProperties?: number;
+  propertiesByCategory?: {
+    residential: number;
+    commercial: number;
+    warehouse: number;
+  };
+  properties?: {
     total: number;
     residential: number;
     commercial: number;
     warehouse: number;
   };
-  totalUnits: number;
+  totalRentalUnits?: number;
+  totalUnits?: number;
   activeSubscriptions: number;
   expiredSubscriptions: number;
-  subscriptionRevenuePaise: number;
-  openSupportTickets: number;
+  platformSubscriptionRevenuePaise?: number;
+  subscriptionRevenuePaise?: number;
+  supportTicketsStats?: Record<string, number>;
+  openSupportTickets?: number;
 }
 
 export default function AdminOverviewPage() {
@@ -57,18 +66,19 @@ export default function AdminOverviewPage() {
         <Card className="p-5">
           <p className="text-xs font-medium text-[#475569]">Properties & Units</p>
           <p className="mt-2 text-2xl font-semibold text-[#111827]">
-            {data.properties?.total ?? 0} ({data.totalUnits} units)
+            {data.totalProperties ?? data.properties?.total ?? 0} ({data.totalRentalUnits ?? data.totalUnits ?? 0} units)
           </p>
           <p className="mt-1 text-xs text-[#475569]">
-            {data.properties?.residential ?? 0} Res · {data.properties?.commercial ?? 0} Com ·{' '}
-            {data.properties?.warehouse ?? 0} Wh
+            {data.propertiesByCategory?.residential ?? data.properties?.residential ?? 0} Res ·{' '}
+            {data.propertiesByCategory?.commercial ?? data.properties?.commercial ?? 0} Com ·{' '}
+            {data.propertiesByCategory?.warehouse ?? data.properties?.warehouse ?? 0} Wh
           </p>
         </Card>
 
         <Card className="p-5">
           <p className="text-xs font-medium text-[#475569]">Platform Subscription Revenue</p>
           <p className="mt-2 text-2xl font-semibold tabular-nums text-[#0D9488]">
-            {formatInrFromPaise(data.subscriptionRevenuePaise)}
+            {formatInrFromPaise(data.platformSubscriptionRevenuePaise ?? data.subscriptionRevenuePaise)}
           </p>
           <p className="mt-1 text-xs text-[#475569]">
             {data.activeSubscriptions} active · {data.expiredSubscriptions} expired
@@ -77,7 +87,9 @@ export default function AdminOverviewPage() {
 
         <Card className="p-5">
           <p className="text-xs font-medium text-[#475569]">Open Support Requests</p>
-          <p className="mt-2 text-2xl font-semibold text-[#111827]">{data.openSupportTickets}</p>
+          <p className="mt-2 text-2xl font-semibold text-[#111827]">
+            {data.supportTicketsStats?.OPEN ?? data.openSupportTickets ?? 0}
+          </p>
         </Card>
       </div>
     </div>

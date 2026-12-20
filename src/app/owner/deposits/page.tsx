@@ -32,12 +32,12 @@ export default function OwnerDepositsAndDocumentsPage() {
 
   const { data: depositsData, isLoading: depLoading } = useQuery({
     queryKey: ['owner', 'deposits'],
-    queryFn: () => apiRequest<{ deposits: DepositRecord[] }>('/deposits'),
+    queryFn: () => apiRequest<{ items?: DepositRecord[]; deposits?: DepositRecord[] }>('/deposits'),
   });
 
   const { data: docsData, isLoading: docLoading } = useQuery({
     queryKey: ['owner', 'documents'],
-    queryFn: () => apiRequest<{ documents: DocumentRecord[] }>('/documents'),
+    queryFn: () => apiRequest<{ items?: DocumentRecord[]; documents?: DocumentRecord[] }>('/documents'),
   });
 
   const uploadMutation = useMutation({
@@ -64,8 +64,8 @@ export default function OwnerDepositsAndDocumentsPage() {
     },
   });
 
-  const deposits = depositsData?.deposits || [];
-  const documents = docsData?.documents || [];
+  const deposits = depositsData?.items || depositsData?.deposits || [];
+  const documents = docsData?.items || docsData?.documents || [];
 
   return (
     <div className="space-y-8">
@@ -106,7 +106,7 @@ export default function OwnerDepositsAndDocumentsPage() {
                       <TableCell>
                         <p className="font-medium text-[#111827]">{d.tenantName || d.tenantId}</p>
                         <p className="text-xs text-[#475569]">
-                          {d.propertyName} {d.unitNumber ? `· ${d.unitNumber}` : ''}
+                          {d.propertyName} {d.unitCode || d.unitNumber ? `· ${d.unitCode || d.unitNumber}` : ''}
                         </p>
                       </TableCell>
                       <TableCell className="tabular-nums">{formatInrFromPaise(d.expectedAmountPaise)}</TableCell>
@@ -159,7 +159,7 @@ export default function OwnerDepositsAndDocumentsPage() {
               <Label htmlFor="doc-cat">Document Category</Label>
               <Select id="doc-cat" value={docCategory} onChange={(e) => setDocCategory(e.target.value)}>
                 <option value="RENTAL_AGREEMENT">Rental Agreement</option>
-                <option value="PROPERTY_DOCUMENT">Property Document</option>
+                <option value="PROPERTY_DOC">Property Document</option>
                 <option value="TENANT_KYC">Tenant KYC (Sensitive)</option>
                 <option value="MAINTENANCE_INVOICE">Maintenance Invoice</option>
               </Select>
@@ -197,8 +197,8 @@ export default function OwnerDepositsAndDocumentsPage() {
                 <TableBody>
                   {documents.map((doc) => (
                     <TableRow key={doc.id}>
-                      <TableCell className="font-medium">{doc.fileName}</TableCell>
-                      <TableCell>{doc.documentCategory}</TableCell>
+                      <TableCell className="font-medium">{doc.originalFilename || doc.fileName}</TableCell>
+                      <TableCell>{doc.category || doc.documentCategory}</TableCell>
                       <TableCell>
                         <Badge variant={doc.isSensitive ? 'danger' : 'neutral'}>
                           {doc.isSensitive ? 'SENSITIVE' : 'PRIVATE'}
@@ -225,7 +225,7 @@ export default function OwnerDepositsAndDocumentsPage() {
                           <Button
                             size="sm"
                             variant="ghost"
-                            aria-label={`Delete ${doc.fileName}`}
+                            aria-label={`Delete ${doc.originalFilename || doc.fileName}`}
                             onClick={() => deleteDocMutation.mutate(doc.id)}
                           >
                             <Trash2 className="h-4 w-4 text-[#DC2626]" />
